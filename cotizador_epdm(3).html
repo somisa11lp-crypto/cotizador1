@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotizador EPDM — Caucho Continuo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-dark:  #1a3a2a;
+    --green-mid:   #2d6a4f;
+    --green-acc:   #52b788;
+    --green-light: #d8f3dc;
+    --green-pale:  #f0faf3;
+    --sand:        #f5f0e8;
+    --sand-dark:   #e8e0d0;
+    --ink:         #1a1a18;
+    --ink-soft:    #3d3d38;
+    --ink-muted:   #7a7a72;
+    --white:       #fdfcfa;
+    --gold:        #c9a84c;
+    --red-soft:    #c0392b;
+    --shadow-sm:   0 2px 8px rgba(26,58,42,.10);
+    --shadow-md:   0 8px 32px rgba(26,58,42,.14);
+    --shadow-lg:   0 24px 64px rgba(26,58,42,.18);
+    --radius:      14px;
+    --transition:  .22s cubic-bezier(.4,0,.2,1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--sand);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── DECORATIVE BG ───────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 0%, rgba(82,183,136,.13) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 90% 100%, rgba(45,106,79,.10) 0%, transparent 55%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── VIEWS ───────────────────────────────────────────────── */
+  .view { display: none; position: relative; z-index: 1; }
+  .view.active { display: block; }
+
+  /* ════════════════════════════════════════════════════════════
+     LOGIN
+  ════════════════════════════════════════════════════════════ */
+  #login-view {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  #login-view.active { display: flex; }
+
+  .login-card {
+    background: var(--white);
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg);
+    width: 100%; max-width: 420px;
+    overflow: hidden;
+  }
+
+  .login-header {
+    background: var(--green-dark);
+    padding: 40px 36px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .login-header::after {
+    content: '';
+    position: absolute; bottom: -30px; right: -30px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(82,183,136,.18);
+  }
+  .login-header::before {
+    content: '';
+    position: absolute; top: -20px; left: 60%;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(82,183,136,.10);
+  }
+
+  .login-logo {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px; position: relative; z-index: 1;
+  }
+  .login-logo-icon {
+    width: 44px; height: 44px;
+    background: var(--green-acc);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .login-logo-text {
+    font-family: 'DM Serif Display', serif;
+    color: var(--white); font-size: 18px; line-height: 1.2;
+  }
+  .login-logo-text span { color: var(--green-acc); font-style: italic; }
+  .login-tagline {
+    color: rgba(255,255,255,.6);
+    font-size: 13px; font-weight: 300;
+    letter-spacing: .04em;
+    position: relative; z-index: 1;
+  }
+
+  .login-body { padding: 36px; }
+  .login-body h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px; margin-bottom: 6px;
+  }
+  .login-body p { color: var(--ink-muted); font-size: 14px; margin-bottom: 28px; }
+
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block; font-size: 12px; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-muted); margin-bottom: 7px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid var(--sand-dark);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    background: var(--sand);
+    color: var(--ink);
+    transition: border-color var(--transition), box-shadow var(--transition);
+    outline: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--green-acc);
+    box-shadow: 0 0 0 3px rgba(82,183,136,.15);
+    background: var(--white);
+  }
+
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: var(--green-mid);
+    color: var(--white);
+    border: none; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+    letter-spacing: .02em;
+  }
+  .btn-primary:hover {
+    background: var(--green-dark);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .error-msg {
+    background: #fdecea; color: var(--red-soft);
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 13px; margin-bottom: 16px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ════════════════════════════════════════════════════════════
+     MAIN APP (quoter + admin)
+  ════════════════════════════════════════════════════════════ */
+  #app-view { min-height: 100vh; }
+  #app-view.active { display: flex; flex-direction: column; }
+
+  /* NAV */
+  .nav {
+    background: var(--green-dark);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 62px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,.18);
+  }
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'DM Serif Display', serif;
+    color: var(--white); font-size: 17px;
+  }
+  .nav-brand-dot { color: var(--green-acc); }
+  .nav-right { display: flex; align-items: center; gap: 18px; }
+  .nav-user {
+    color: rgba(255,255,255,.7);
+    font-size: 13px; font-weight: 500;
+  }
+  .nav-user strong { color: var(--white); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 7px 16px; border-radius: 8px;
+    font-size: 13px; font-weight: 500;
+    color: rgba(255,255,255,.6);
+    cursor: pointer; border: none; background: none;
+    transition: all var(--transition);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-tab:hover { color: var(--white); background: rgba(255,255,255,.08); }
+  .nav-tab.active { color: var(--green-dark); background: var(--green-acc); }
+  .nav-tab.admin-tab { color: var(--gold); }
+  .nav-tab.admin-tab:hover { background: rgba(201,168,76,.15); color: var(--gold); }
+  .nav-tab.admin-tab.active { background: var(--gold); color: var(--ink); }
+
+  .btn-logout {
+    padding: 7px 14px; border-radius: 8px;
+    font-size: 13px; font-weight: 500;
+    color: rgba(255,255,255,.5); cursor: pointer;
+    border: 1px solid rgba(255,255,255,.15);
+    background: none; font-family: 'DM Sans', sans-serif;
+    transition: all var(--transition);
+  }
+  .btn-logout:hover { color: var(--white); border-color: rgba(255,255,255,.4); }
+
+  /* MAIN CONTENT */
+  .main-content { flex: 1; padding: 40px 32px; max-width: 920px; margin: 0 auto; width: 100%; }
+
+  /* ── PANEL CONTAINER ─── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ════════════════════════════════════════════════════════════
+     COTIZADOR PANEL
+  ════════════════════════════════════════════════════════════ */
+  .quoter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 18px 24px 16px;
+    border-bottom: 1px solid var(--sand-dark);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-header-icon {
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+  .card-header-icon.green { background: var(--green-light); }
+  .card-header-icon.gold  { background: rgba(201,168,76,.15); }
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px; line-height: 1.2;
+  }
+  .card-subtitle { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+
+  .card-body { padding: 22px 24px; }
+
+  /* Input rows */
+  .input-row { margin-bottom: 20px; }
+  .input-row:last-child { margin-bottom: 0; }
+  .input-row label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; font-weight: 600;
+    color: var(--ink-soft); margin-bottom: 8px;
+  }
+  .input-row label span { font-weight: 400; color: var(--ink-muted); font-size: 11px; }
+
+  .input-with-unit {
+    display: flex; align-items: stretch;
+    border: 1.5px solid var(--sand-dark);
+    border-radius: 10px; overflow: hidden;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    background: var(--sand);
+  }
+  .input-with-unit:focus-within {
+    border-color: var(--green-acc);
+    box-shadow: 0 0 0 3px rgba(82,183,136,.15);
+    background: var(--white);
+  }
+  .input-with-unit input {
+    flex: 1; border: none; background: none; outline: none;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px; font-weight: 500;
+    color: var(--ink);
+  }
+  .input-unit {
+    padding: 0 14px;
+    background: var(--sand-dark);
+    color: var(--ink-muted);
+    font-size: 13px; font-weight: 600;
+    display: flex; align-items: center;
+    border-left: 1px solid var(--sand-dark);
+    letter-spacing: .03em;
+  }
+
+  .city-select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--sand-dark);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    background: var(--sand);
+    color: var(--ink);
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    cursor: pointer;
+  }
+  .city-select:focus {
+    border-color: var(--green-acc);
+    box-shadow: 0 0 0 3px rgba(82,183,136,.15);
+    background: var(--white);
+  }
+
+  .city-dist-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-top: 7px;
+    padding: 4px 10px; border-radius: 20px;
+    background: var(--green-light);
+    color: var(--green-mid); font-size: 12px; font-weight: 600;
+    opacity: 0; transition: opacity var(--transition);
+  }
+  .city-dist-badge.show { opacity: 1; }
+
+  /* ── RESULTS ─── */
+  .result-card {
+    background: var(--green-dark);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+
+  .result-header {
+    padding: 22px 24px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.10);
+  }
+  .result-header .card-title { color: var(--white); }
+  .result-header .card-subtitle { color: rgba(255,255,255,.5); }
+
+  .result-body { padding: 20px 24px; }
+
+  .result-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    font-size: 13.5px;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-row .label { color: rgba(255,255,255,.6); }
+  .result-row .value { color: var(--white); font-weight: 600; }
+  .result-row .value.accent { color: var(--green-acc); }
+
+  .result-main {
+    background: rgba(82,183,136,.12);
+    border: 1px solid rgba(82,183,136,.25);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 16px;
+    text-align: center;
+  }
+  .result-main-label {
+    color: rgba(255,255,255,.6); font-size: 12px; font-weight: 600;
+    letter-spacing: .07em; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .result-main-amount {
+    font-family: 'DM Serif Display', serif;
+    font-size: 38px; color: var(--white);
+    line-height: 1;
+  }
+  .result-main-amount .currency { font-size: 22px; opacity: .7; margin-right: 4px; }
+  .result-main-iva {
+    color: rgba(255,255,255,.5); font-size: 12px; margin-top: 6px;
+  }
+  .result-main-m2 {
+    color: var(--green-acc); font-size: 14px; font-weight: 600; margin-top: 4px;
+  }
+
+  .result-divider {
+    height: 1px; background: rgba(255,255,255,.08); margin: 14px 0;
+  }
+
+  /* ── CONDITIONS ─── */
+  .conditions-card { grid-column: 1 / -1; }
+  .conditions-list { list-style: none; }
+  .conditions-list li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--sand-dark);
+    font-size: 13.5px; color: var(--ink-soft);
+  }
+  .conditions-list li:last-child { border-bottom: none; }
+  .conditions-list li::before {
+    content: '✓';
+    color: var(--green-acc); font-weight: 700;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── DISCLAIMER ─── */
+  .disclaimer {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(201,168,76,.10);
+    border: 1px solid rgba(201,168,76,.25);
+    border-radius: 10px; padding: 12px 16px;
+    margin-top: 20px;
+    font-size: 12.5px; color: var(--ink-soft);
+  }
+  .disclaimer-icon { font-size: 16px; flex-shrink: 0; }
+
+  /* ════════════════════════════════════════════════════════════
+     ADMIN PANEL
+  ════════════════════════════════════════════════════════════ */
+  .admin-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 28px;
+  }
+  .admin-header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+  }
+  .admin-header p { color: var(--ink-muted); font-size: 14px; margin-top: 3px; }
+
+  .btn-add {
+    padding: 11px 22px;
+    background: var(--green-mid); color: var(--white);
+    border: none; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 7px;
+    transition: all var(--transition);
+  }
+  .btn-add:hover { background: var(--green-dark); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+
+  .users-table-wrap {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .users-table {
+    width: 100%; border-collapse: collapse;
+  }
+  .users-table th {
+    padding: 13px 20px;
+    text-align: left; font-size: 11px;
+    font-weight: 700; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--ink-muted);
+    background: var(--sand); border-bottom: 1px solid var(--sand-dark);
+  }
+  .users-table td {
+    padding: 14px 20px;
+    font-size: 14px; border-bottom: 1px solid var(--sand);
+  }
+  .users-table tr:last-child td { border-bottom: none; }
+  .users-table tr:hover td { background: var(--green-pale); }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700; letter-spacing: .04em;
+  }
+  .badge-admin { background: rgba(201,168,76,.15); color: #9a7620; }
+  .badge-client { background: var(--green-light); color: var(--green-mid); }
+
+  .btn-icon {
+    padding: 6px 12px; border-radius: 7px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border: 1.5px solid; font-family: 'DM Sans', sans-serif;
+    transition: all var(--transition);
+  }
+  .btn-edit {
+    color: var(--green-mid); border-color: var(--green-acc);
+    background: var(--green-pale);
+  }
+  .btn-edit:hover { background: var(--green-light); }
+  .btn-delete {
+    color: var(--red-soft); border-color: #f5c6c6; background: #fdf2f2;
+    margin-left: 6px;
+  }
+  .btn-delete:hover { background: #fdecea; }
+
+  /* ── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(26,58,42,.45);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 20px;
+    width: 100%; max-width: 440px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: modalIn .25s ease;
+  }
+  @keyframes modalIn { from { opacity:0; transform: scale(.94) translateY(12px); } to { opacity:1; transform: none; } }
+
+  .modal-header {
+    background: var(--green-dark); padding: 22px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-family: 'DM Serif Display', serif; color: var(--white); font-size: 19px; }
+  .modal-close {
+    color: rgba(255,255,255,.5); font-size: 20px; cursor: pointer;
+    background: none; border: none; line-height: 1; padding: 4px;
+  }
+  .modal-close:hover { color: var(--white); }
+  .modal-body { padding: 28px; }
+  .modal-footer {
+    padding: 16px 28px 24px;
+    display: flex; gap: 10px; justify-content: flex-end;
+  }
+  .btn-cancel {
+    padding: 10px 20px; border-radius: 9px;
+    border: 1.5px solid var(--sand-dark);
+    background: none; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; cursor: pointer; color: var(--ink-muted);
+    transition: all var(--transition);
+  }
+  .btn-cancel:hover { background: var(--sand); }
+  .btn-save {
+    padding: 10px 24px; border-radius: 9px;
+    background: var(--green-mid); color: var(--white);
+    border: none; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all var(--transition);
+  }
+  .btn-save:hover { background: var(--green-dark); }
+
+  /* ── PASSWORD TOGGLE ─── */
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 42px; }
+  .pw-toggle {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-muted); font-size: 16px; padding: 4px;
+  }
+  .pw-toggle:hover { color: var(--ink); }
+
+  /* ── COPY BADGE ─── */
+  .copy-hint {
+    font-size: 11px; color: var(--ink-muted); margin-top: 6px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .copy-btn {
+    background: var(--sand); border: 1px solid var(--sand-dark);
+    border-radius: 5px; padding: 2px 8px;
+    font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all var(--transition);
+  }
+  .copy-btn:hover { background: var(--green-light); border-color: var(--green-acc); }
+  .copy-btn.copied { background: var(--green-light); color: var(--green-mid); }
+
+  /* ════════════════════════════════════════════════════════════
+     TARIFAS PANEL
+  ════════════════════════════════════════════════════════════ */
+  .tarifa-section {
+    background: var(--white); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 20px;
+  }
+  .tarifa-section-title {
+    padding: 14px 22px; background: var(--green-dark);
+    color: var(--white); font-weight: 600; font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tarifa-section-title span { color: rgba(255,255,255,.5); font-weight: 400; font-size: 12px; }
+  .tarifa-table-wrap { overflow-x: auto; }
+  .tarifa-table { width: 100%; border-collapse: collapse; }
+  .tarifa-table th {
+    padding: 10px 18px; text-align: left; font-size: 11px; font-weight: 700;
+    letter-spacing: .07em; text-transform: uppercase;
+    color: var(--ink-muted); background: var(--sand); border-bottom: 1px solid var(--sand-dark);
+  }
+  .tarifa-table td {
+    padding: 11px 18px; font-size: 14px;
+    border-bottom: 1px solid var(--sand); vertical-align: middle;
+  }
+  .tarifa-table tr:last-child td { border-bottom: none; }
+  .tarifa-table tr:hover td { background: var(--green-pale); }
+  .ref-cell {
+    font-family: monospace; font-size: 12px; color: var(--ink-muted);
+    background: var(--sand); border-radius: 4px; white-space: nowrap;
+  }
+  .unit-cell { color: var(--ink-muted); font-size: 13px; }
+  .hint { font-size: 11px; color: var(--ink-muted); font-weight: 400; }
+  .saved-cell { font-size: 12px; color: var(--green-acc); width: 60px; }
+  .tarifa-input {
+    width: 120px; padding: 7px 11px;
+    border: 1.5px solid var(--sand-dark); border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    color: var(--green-dark); background: var(--sand); outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+  }
+  .tarifa-input:focus {
+    border-color: var(--green-acc); box-shadow: 0 0 0 3px rgba(82,183,136,.15); background: var(--white);
+  }
+  .tarifa-input.changed { border-color: var(--gold); background: rgba(201,168,76,.07); }
+  .tarifa-preview {
+    background: var(--green-dark); border-radius: var(--radius); overflow: hidden; margin-bottom: 20px;
+  }
+  .tarifa-preview-title {
+    padding: 14px 22px; color: var(--white); font-weight: 600; font-size: 14px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .tarifa-preview-title span { color: rgba(255,255,255,.45); font-weight: 400; font-size: 12px; }
+  .tarifa-preview-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 20px;
+  }
+  @media(max-width:700px){ .tarifa-preview-grid { grid-template-columns: repeat(2,1fr); } }
+  .preview-item { background: rgba(255,255,255,.05); border-radius: 10px; padding: 14px 16px; }
+  .preview-item.highlight { background: rgba(82,183,136,.12); border: 1px solid rgba(82,183,136,.2); }
+  .preview-item.highlight2 { background: rgba(201,168,76,.12); border: 1px solid rgba(201,168,76,.2); }
+  .preview-label { font-size: 11px; color: rgba(255,255,255,.5); margin-bottom: 5px; }
+  .preview-val { font-size: 16px; font-weight: 700; color: var(--white); font-family: 'DM Serif Display', serif; }
+  .preview-item.highlight .preview-val { color: var(--green-acc); }
+  .preview-item.highlight2 .preview-val { color: var(--gold); }
+
+  /* ── PRINT BUTTON ─── */
+  .btn-print {
+    width: 100%; margin-top: 16px;
+    padding: 12px; border-radius: 10px;
+    border: 1.5px solid var(--green-acc);
+    color: var(--green-acc); background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    transition: all var(--transition);
+  }
+  .btn-print:hover { background: rgba(82,183,136,.10); }
+
+  /* ── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--ink-muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+
+  /* ── RESPONSIVE ─── */
+  @media (max-width: 700px) {
+    .main-content { padding: 24px 16px; }
+    .quoter-grid { grid-template-columns: 1fr; }
+    .nav { padding: 0 16px; }
+    .nav-user { display: none; }
+    .result-main-amount { font-size: 30px; }
+  }
+
+  @media print {
+    body::before, .nav, .btn-print { display: none !important; }
+    .main-content { padding: 0; }
+    .card, .result-card { box-shadow: none; border: 1px solid #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     VIEW 1: LOGIN
+══════════════════════════════════════ -->
+<div id="login-view" class="view active">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-logo">
+        <div class="login-logo-icon">🌿</div>
+        <div class="login-logo-text">Caucho Continuo <span>EPDM</span></div>
+      </div>
+      <div class="login-tagline">Sistema de cotización profesional</div>
+    </div>
+    <div class="login-body">
+      <h2>Bienvenido</h2>
+      <p>Ingrese sus credenciales para acceder al cotizador</p>
+      <div id="login-error" class="error-msg">Usuario o contraseña incorrectos.</div>
+      <div class="field">
+        <label>Usuario</label>
+        <input type="text" id="login-user" placeholder="su usuario" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <div class="pw-wrap">
+          <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+          <button class="pw-toggle" onclick="togglePw('login-pass',this)" type="button">👁</button>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Ingresar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     VIEW 2: APP
+══════════════════════════════════════ -->
+<div id="app-view" class="view">
+  <nav class="nav">
+    <div class="nav-brand">🌿 Caucho<span class="nav-brand-dot"> · </span>EPDM</div>
+    <div class="nav-right">
+      <div class="nav-tabs" id="nav-tabs">
+        <button class="nav-tab active" onclick="showPanel('quoter',this)">Cotizador</button>
+        <button class="nav-tab admin-tab" id="tarifas-tab" style="display:none" onclick="showPanel('tarifas',this)">📊 Tarifas</button>
+        <button class="nav-tab admin-tab" id="admin-tab" style="display:none" onclick="showPanel('admin',this)">👥 Clientes</button>
+      </div>
+      <div class="nav-user">Hola, <strong id="nav-username">—</strong></div>
+      <button class="btn-logout" onclick="doLogout()">Salir</button>
+    </div>
+  </nav>
+
+  <div class="main-content">
+
+    <!-- ── COTIZADOR PANEL ─────────────────────────── -->
+    <div class="panel active" id="panel-quoter">
+      <div class="quoter-grid">
+
+        <!-- INPUT CARD -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon green">📐</div>
+            <div>
+              <div class="card-title">Datos de la obra</div>
+              <div class="card-subtitle">Complete los campos para obtener el precio</div>
+            </div>
+          </div>
+          <div class="card-body">
+
+            <div class="input-row">
+              <label>Superficie <span>m²</span></label>
+              <div class="input-with-unit">
+                <input type="number" id="q-m2" value="100" min="1" max="99999" step="1" oninput="calcular()">
+                <span class="input-unit">m²</span>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <label>Espesor base <span>mín. 2 cm recomendado</span></label>
+              <div class="input-with-unit">
+                <input type="number" id="q-base" value="2" min="1" max="20" step="0.5" oninput="calcular()">
+                <span class="input-unit">cm</span>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <label>Espesor color <span>capa superficial</span></label>
+              <div class="input-with-unit">
+                <input type="number" id="q-color" value="1" min="0.5" max="10" step="0.5" oninput="calcular()">
+                <span class="input-unit">cm</span>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <label>Ciudad de la obra <span>para calcular traslado</span></label>
+              <select class="city-select" id="q-city" onchange="onCityChange()">
+                <option value="">— Seleccione ciudad —</option>
+              </select>
+              <div class="city-dist-badge" id="city-badge">📍 <span id="city-km-text">0 km por ruta</span></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RESULT CARD -->
+        <div class="result-card">
+          <div class="result-header">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="card-header-icon" style="background:rgba(82,183,136,.2)">💰</div>
+              <div>
+                <div class="card-title">Precio estimado</div>
+                <div class="card-subtitle">Sin IVA / actualizado en tiempo real</div>
+              </div>
+            </div>
+          </div>
+          <div class="result-body">
+            <div class="result-main">
+              <div class="result-main-label">Precio total sin IVA</div>
+              <div class="result-main-amount"><span class="currency">$</span><span id="res-total-siniva">—</span></div>
+              <div class="result-main-iva" id="res-total-coniva">Con IVA (21%): $ —</div>
+              <div class="result-main-m2" id="res-m2">$ — / m²</div>
+            </div>
+
+            <div class="result-divider"></div>
+
+            <div class="result-row">
+              <span class="label">Superficie</span>
+              <span class="value accent" id="res-sup">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Espesor base / color</span>
+              <span class="value" id="res-esp">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Ciudad de obra</span>
+              <span class="value" id="res-city">—</span>
+            </div>
+            <div class="result-row" id="row-flete" style="display:none">
+              <span class="label">Costo traslado</span>
+              <span class="value" id="res-flete">—</span>
+            </div>
+
+            <button class="btn-print" onclick="window.print()">🖨 Imprimir / Guardar PDF</button>
+          </div>
+        </div>
+
+        <!-- CONDITIONS CARD -->
+        <div class="card conditions-card">
+          <div class="card-header">
+            <div class="card-header-icon gold">📋</div>
+            <div>
+              <div class="card-title">Condiciones comerciales</div>
+              <div class="card-subtitle">Válidas al momento de la cotización</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="conditions-list">
+              <li>Presupuesto válido por 20 días desde la fecha de emisión.</li>
+              <li>Precios no incluyen seguros especiales ni gastos extraordinarios.</li>
+              <li>Plazo de ejecución en días hábiles (excluye lluvia, feriados y fines de semana).</li>
+              <li>Superficie a intervenir: dura, nivelada, limpia y libre de obstáculos.</li>
+              <li>Se requiere electricidad 220V y espacio de acopio en obra.</li>
+              <li>Garantía de 12 meses a partir de la fecha de entrega.</li>
+            </ul>
+            <div class="disclaimer">
+              <span class="disclaimer-icon">⚠️</span>
+              Cálculo basado en Dólar BNA $ 1.400. Los precios pueden variar ante cambios en el tipo de cambio o cotización de insumos. Este presupuesto es orientativo; el precio final se confirma por escrito.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /panel-quoter -->
+
+    <!-- ── ADMIN PANEL ─────────────────────────────── -->
+    <div class="panel" id="panel-admin">
+      <div class="admin-header">
+        <div>
+          <h1>Gestión de clientes</h1>
+          <p>Administre los accesos al cotizador</p>
+        </div>
+        <button class="btn-add" onclick="openModal()">+ Nuevo cliente</button>
+      </div>
+
+      <div class="users-table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Nombre</th>
+              <th>Contraseña</th>
+              <th>Rol</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div><!-- /panel-admin -->
+
+    <!-- ── TARIFAS PANEL ──────────────────────────────── -->
+    <div class="panel" id="panel-tarifas">
+      <div class="admin-header">
+        <div>
+          <h1>Tarifas y costos</h1>
+          <p>Editá los valores que usa el cotizador. Los cambios se guardan automáticamente.</p>
+        </div>
+        <button class="btn-add" onclick="resetTarifas()" style="background:var(--ink-muted)">↩ Restaurar defaults</button>
+      </div>
+
+      <!-- SECTION: CONSUMIBLES -->
+      <div class="tarifa-section">
+        <div class="tarifa-section-title">📦 Consumibles <span>Cantidad de material por m² por cm de espesor</span></div>
+        <div class="tarifa-table-wrap">
+          <table class="tarifa-table">
+            <thead><tr><th>Componente</th><th>Referencia Excel</th><th>Valor actual</th><th>Unidad</th><th></th></tr></thead>
+            <tbody>
+              <tr data-key="kg_base_per_m2_cm">
+                <td><strong>Caucho Base</strong></td>
+                <td class="ref-cell">K3 / G3</td>
+                <td><input type="number" class="tarifa-input" step="0.1" min="0"></td>
+                <td class="unit-cell">kg / m² / cm</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="kg_epdm_per_m2_cm">
+                <td><strong>EPDM (color)</strong></td>
+                <td class="ref-cell">G4</td>
+                <td><input type="number" class="tarifa-input" step="0.1" min="0"></td>
+                <td class="unit-cell">kg / m² / cm</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="resina_factor">
+                <td><strong>Resina</strong> <span class="hint">fracción sobre total caucho+EPDM</span></td>
+                <td class="ref-cell">G5</td>
+                <td><input type="number" class="tarifa-input" step="0.01" min="0" max="1"></td>
+                <td class="unit-cell">factor (0.2 = 20%)</td>
+                <td class="saved-cell"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: COSTOS INSUMOS -->
+      <div class="tarifa-section">
+        <div class="tarifa-section-title">💵 Costos de insumos <span>Precio de compra de cada material</span></div>
+        <div class="tarifa-table-wrap">
+          <table class="tarifa-table">
+            <thead><tr><th>Componente</th><th>Referencia Excel</th><th>Valor actual</th><th>Unidad</th><th></th></tr></thead>
+            <tbody>
+              <tr data-key="cost_caucho_base">
+                <td><strong>Caucho Base</strong></td>
+                <td class="ref-cell">K3</td>
+                <td><input type="number" class="tarifa-input" step="10" min="0"></td>
+                <td class="unit-cell">$ / kg</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="cost_epdm_usd">
+                <td><strong>EPDM / TPV</strong></td>
+                <td class="ref-cell">K5</td>
+                <td><input type="number" class="tarifa-input" step="0.1" min="0"></td>
+                <td class="unit-cell">USD / kg</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="cost_resina_usd">
+                <td><strong>Resina</strong></td>
+                <td class="ref-cell">K4</td>
+                <td><input type="number" class="tarifa-input" step="0.1" min="0"></td>
+                <td class="unit-cell">USD / kg</td>
+                <td class="saved-cell"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: COSTOS OPERATIVOS -->
+      <div class="tarifa-section">
+        <div class="tarifa-section-title">🔧 Costos operativos</div>
+        <div class="tarifa-table-wrap">
+          <table class="tarifa-table">
+            <thead><tr><th>Concepto</th><th>Referencia Excel</th><th>Valor actual</th><th>Unidad</th><th></th></tr></thead>
+            <tbody>
+              <tr data-key="cost_mo">
+                <td><strong>Mano de obra</strong></td>
+                <td class="ref-cell">K6</td>
+                <td><input type="number" class="tarifa-input" step="100" min="0"></td>
+                <td class="unit-cell">$ / m²</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="viatico_factor">
+                <td><strong>Viáticos</strong> <span class="hint">% sobre mano de obra</span></td>
+                <td class="ref-cell">G18</td>
+                <td><input type="number" class="tarifa-input" step="0.01" min="0" max="1"></td>
+                <td class="unit-cell">factor (0.2 = 20%)</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="costo_km">
+                <td><strong>Flete por km</strong></td>
+                <td class="ref-cell">F17</td>
+                <td><input type="number" class="tarifa-input" step="100" min="0"></td>
+                <td class="unit-cell">$ / km</td>
+                <td class="saved-cell"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION: FINANCIERO -->
+      <div class="tarifa-section">
+        <div class="tarifa-section-title">📈 Variables financieras</div>
+        <div class="tarifa-table-wrap">
+          <table class="tarifa-table">
+            <thead><tr><th>Concepto</th><th>Referencia Excel</th><th>Valor actual</th><th>Unidad</th><th></th></tr></thead>
+            <tbody>
+              <tr data-key="dolar">
+                <td><strong>Dólar BNA</strong></td>
+                <td class="ref-cell">M4</td>
+                <td><input type="number" class="tarifa-input" step="10" min="0"></td>
+                <td class="unit-cell">$ / USD</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="margen">
+                <td><strong>Margen de ganancia</strong></td>
+                <td class="ref-cell">G29</td>
+                <td><input type="number" class="tarifa-input" step="0.05" min="1" max="5"></td>
+                <td class="unit-cell">factor (1.3 = 30%)</td>
+                <td class="saved-cell"></td>
+              </tr>
+              <tr data-key="iva">
+                <td><strong>IVA</strong></td>
+                <td class="ref-cell">G32</td>
+                <td><input type="number" class="tarifa-input" step="0.01" min="1" max="2"></td>
+                <td class="unit-cell">factor (1.21 = 21%)</td>
+                <td class="saved-cell"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LIVE PREVIEW -->
+      <div class="tarifa-preview">
+        <div class="tarifa-preview-title">🔍 Vista previa del cálculo <span>con los valores actuales, para 100 m² · base 2 cm · color 1 cm · sin traslado</span></div>
+        <div class="tarifa-preview-grid">
+          <div class="preview-item"><div class="preview-label">Costo caucho base</div><div class="preview-val" id="prev-caucho">—</div></div>
+          <div class="preview-item"><div class="preview-label">Costo EPDM</div><div class="preview-val" id="prev-epdm">—</div></div>
+          <div class="preview-item"><div class="preview-label">Costo resina</div><div class="preview-val" id="prev-resina">—</div></div>
+          <div class="preview-item"><div class="preview-label">Mano de obra</div><div class="preview-val" id="prev-mo">—</div></div>
+          <div class="preview-item"><div class="preview-label">Viáticos</div><div class="preview-val" id="prev-viatico">—</div></div>
+          <div class="preview-item highlight"><div class="preview-label">Costo total</div><div class="preview-val" id="prev-costo">—</div></div>
+          <div class="preview-item highlight2"><div class="preview-label">Precio venta / m² s/IVA</div><div class="preview-val" id="prev-pm2">—</div></div>
+          <div class="preview-item highlight2"><div class="preview-label">Precio total s/IVA</div><div class="preview-val" id="prev-total">—</div></div>
+        </div>
+      </div>
+
+    </div><!-- /panel-tarifas -->
+
+  </div><!-- /main-content -->
+</div><!-- /app-view -->
+
+<!-- ══════════════════════════════════════
+     MODAL: ADD/EDIT USER
+══════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Nuevo cliente</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="modal-edit-idx" value="">
+      <div class="field">
+        <label>Nombre completo</label>
+        <input type="text" id="modal-name" placeholder="Ej: Juan García">
+      </div>
+      <div class="field">
+        <label>Usuario (para login)</label>
+        <input type="text" id="modal-username" placeholder="Ej: juangarcia">
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <div class="pw-wrap">
+          <input type="text" id="modal-password" placeholder="Ej: obra2024">
+          <button class="pw-toggle" type="button" onclick="generatePw()">🎲</button>
+        </div>
+        <div class="copy-hint">
+          <button class="copy-btn" id="copy-creds-btn" onclick="copyCreds()">📋 Copiar usuario + contraseña</button>
+          para enviar al cliente
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveUser()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  DATA — Users (stored in localStorage for persistence)
+// ══════════════════════════════════════════════════════════════════
+const STORAGE_KEY = 'epdm_users_v2';
+
+function loadUsers() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  // Default users
+  return [
+    { username: 'admin', name: 'Administrador', password: 'admin1234', role: 'admin' },
+    { username: 'demo',  name: 'Cliente Demo',  password: 'demo2024',  role: 'client' },
+  ];
+}
+
+function saveUsers(users) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+}
+
+let USERS = loadUsers();
+let currentUser = null;
+
+// ══════════════════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════════════════
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim().toLowerCase();
+  const p = document.getElementById('login-pass').value;
+  const found = USERS.find(x => x.username.toLowerCase() === u && x.password === p);
+  if (!found) {
+    document.getElementById('login-error').classList.add('show');
+    return;
+  }
+  document.getElementById('login-error').classList.remove('show');
+  currentUser = found;
+  showApp();
+}
+
+document.getElementById('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('login-user').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('login-pass').focus(); });
+
+function showApp() {
+  document.getElementById('login-view').classList.remove('active');
+  document.getElementById('app-view').classList.add('active');
+  document.getElementById('nav-username').textContent = currentUser.name;
+  const isAdmin = currentUser.role === 'admin';
+  document.getElementById('admin-tab').style.display = isAdmin ? '' : 'none';
+  document.getElementById('tarifas-tab').style.display = isAdmin ? '' : 'none';
+  document.getElementById('row-flete').style.display = isAdmin ? '' : 'none';
+  document.getElementById('city-badge').style.display = isAdmin ? '' : 'none';
+  if (isAdmin) initTarifas();
+  calcular();
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('app-view').classList.remove('active');
+  document.getElementById('login-view').classList.add('active');
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  // Reset to quoter panel
+  showPanel('quoter', document.querySelector('.nav-tab'));
+}
+
+function togglePw(id, btn) {
+  const el = document.getElementById(id);
+  if (el.type === 'password') { el.type = 'text'; btn.textContent = '🙈'; }
+  else { el.type = 'password'; btn.textContent = '👁'; }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════════════════
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'admin') renderUsersTable();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  CITIES
+// ══════════════════════════════════════════════════════════════════
+const CITIES = {"9 de Julio":290,"Adrogué":280,"Alberti":230,"Almirante Brown":275,"Andalgalá":1150,"Anguil":600,"Apóstoles":930,"Añatuya":760,"Avellaneda":265,"Azul":440,"Bahía Blanca":700,"Balcarce":590,"Bariloche":1560,"Belén":1180,"Benito Juárez":550,"Berazategui":285,"Bernardo de Irigoyen":1260,"Bragado":240,"Buenos Aires":245,"Cafayate":1360,"Caleta Olivia":2000,"Campana":175,"Carmen de Patagones":920,"Catamarca":940,"Catriló":580,"Caucete":960,"Cañuelas":290,"Chamical":780,"Chascomús":335,"Chilecito":870,"Chivilcoy":240,"Chos Malal":1080,"Chumbicha":890,"Clodomira":810,"Comodoro Rivadavia":2060,"Concordia":410,"Coronel Suárez":560,"Corrientes":700,"Curuzú Cuatiá":650,"Cutral-Có":1200,"Córdoba":430,"Del Viso":220,"Dolores":410,"Don Torcuato":215,"Eduardo Castex":680,"El Bolsón":1720,"El Calafate":2900,"El Chaltén":3000,"Eldorado":1060,"Escobar":195,"Esquel":1900,"Esteban Echeverría":275,"Ezeiza":270,"Fiambalá":1200,"Florencio Varela":280,"Formosa":900,"Frías":840,"Gaiman":1550,"Garín":200,"General Alvear":820,"General Las Heras":295,"General Pico":520,"General Roca":1150,"Gobernador Gregores":2450,"Goya":540,"Grand Bourg":215,"Humahuaca":1490,"Hurlingham":240,"Ingeniero Jacobacci":1650,"Ituzaingó":245,"José C. Paz":220,"Junín":165,"Junín de los Andes":1430,"La Banda":820,"La Plata":305,"La Quiaca":1820,"La Rioja":800,"Lanús":260,"Leandro N. Alem":1010,"Libertador Gral. San Martín":1340,"Lincoln":195,"Lobería":570,"Lomas de Zamora":265,"Loreto":820,"Los Menucos":1550,"Los Polvorines":220,"Luján":230,"Malargüe":990,"Malvinas Argentinas":215,"Maquinchao":1600,"Mar del Plata":480,"Marcos Paz":260,"Martínez":225,"Mendoza":860,"Mercedes (BA)":265,"Mercedes (Ctes)":600,"Merlo":250,"Merlo (SL)":640,"Miramar":530,"Monte Caseros":610,"Moreno":245,"Morón":245,"Médanos":750,"Necochea":570,"Neuquén":1160,"Oberá":960,"Olavarría":430,"Olivos":230,"Olta":820,"Orán":1490,"Palpalá":1410,"Paraná":230,"Paso de los Libres":730,"Pehuajó":310,"Pergamino":90,"Perico":1390,"Pico Truncado":2150,"Pigüé":630,"Pilar":200,"Pinamar":510,"Plaza Huincul":1200,"Posadas":870,"Presidente Perón":290,"Puerto Deseado":2340,"Puerto Iguazú":1120,"Puerto Madryn":1510,"Puerto San Julián":2590,"Punta Alta":750,"Quilmes":270,"Rafaela":230,"Ramos Mejía":250,"Rauch":450,"Rawson":1550,"Realicó":530,"Reconquista":380,"Rivadavia":940,"Rosario":90,"Río Colorado":870,"Río Cuarto":480,"Río Gallegos":3100,"Río Grande":3350,"Río Turbio":3050,"Salta":1260,"San Fernando":215,"San Isidro":220,"San Juan":920,"San Luis":620,"San Martín (BA)":240,"San Martín de los Andes":1450,"San Miguel":225,"San Nicolás de los Arroyos":0,"San Pedro":75,"San Pedro (Jujuy)":1400,"San Rafael":790,"San Vicente":295,"Santa Fe":180,"Santa Rosa":560,"Santiago del Estero":840,"Santo Tomé":970,"Sierra Grande":1350,"Tandil":490,"Tartagal":1540,"Temperley":270,"Termas de Río Hondo":870,"Tigre":210,"Tilcara":1570,"Tinogasta":1130,"Toay":555,"Tolhuin":3300,"Tortuguitas":210,"Trelew":1560,"Tres Arroyos":610,"Tres de Febrero":242,"Trevelin":1920,"Tucumán":1050,"Ushuaia":3480,"Venado Tuerto":220,"Vicente López":228,"Victoria (ER)":125,"Victorica":650,"Viedma":870,"Villa Gesell":520,"Villa La Angostura":1530,"Villa María":530,"Villa Mercedes":620,"Villa Unión":960,"Wanda":1100,"William Morris":228,"Zapala":1280,"Zárate":130};
+
+// Populate select
+(function() {
+  const sel = document.getElementById('q-city');
+  Object.keys(CITIES).sort().forEach(c => {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    sel.appendChild(o);
+  });
+})();
+
+function onCityChange() {
+  const city = document.getElementById('q-city').value;
+  const badge = document.getElementById('city-badge');
+  if (city && CITIES[city] !== undefined) {
+    document.getElementById('city-km-text').textContent = `${CITIES[city].toLocaleString('es-AR')} km por ruta`;
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+  calcular();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  CALCULATOR — exact formula chain from Orig-Caucho continuo sheet
+// ══════════════════════════════════════════════════════════════════
+const C = {
+  kg_base_per_m2_cm: 5,       // K3 consumibles caucho base
+  kg_epdm_per_m2_cm: 10,      // G4 consumibles EPDM
+  resina_factor:     0.2,      // G5
+  cost_caucho_base:  1000,     // K3 $/kg
+  cost_resina_usd:   4.3,      // K4 USD/kg
+  cost_epdm_usd:     2.2,      // K5 USD/kg
+  cost_mo:           14000,    // K6 $/m2
+  viatico_factor:    0.2,      // 20% of MO
+  costo_km:          2700,     // $/km
+  dolar:             1400,     // M4 BNA
+  margen:            1.3,      // G29
+  iva:               1.21,
+};
+
+function fmt(n) {
+  return Math.round(n).toLocaleString('es-AR');
+}
+
+function calcular() {
+  const m2    = parseFloat(document.getElementById('q-m2').value)    || 0;
+  const base  = parseFloat(document.getElementById('q-base').value)  || 0;
+  const color = parseFloat(document.getElementById('q-color').value) || 0;
+  const city  = document.getElementById('q-city').value;
+  const km    = (city && CITIES[city] !== undefined) ? CITIES[city] : 0;
+
+  if (m2 <= 0 || base <= 0 || color <= 0) {
+    setResult('—');
+    return;
+  }
+
+  // Formula chain
+  const kg_base   = m2 * C.kg_base_per_m2_cm * base;          // F10
+  const kg_epdm   = C.kg_epdm_per_m2_cm * m2 * color;         // F11
+  const kg_resina = (kg_base + kg_epdm) * C.resina_factor;     // F12
+
+  const costo_caucho = kg_base   * C.cost_caucho_base;          // G10
+  const costo_epdm   = (C.cost_epdm_usd * C.dolar) * kg_epdm;  // G11
+  const costo_resina = (C.cost_resina_usd * kg_resina) * C.dolar; // G12
+  const costo_mo     = m2 * C.cost_mo;                          // G16
+  const costo_flete  = C.costo_km * km;                         // G17
+  const costo_viatico = costo_mo * C.viatico_factor;            // G18
+
+  const costo_total   = costo_caucho + costo_epdm + costo_resina + costo_mo + costo_flete + costo_viatico; // G24
+  const costo_m2      = costo_total / m2;                       // G28
+  const precio_venta_m2 = C.margen * costo_m2;                  // G30
+  const precio_total    = precio_venta_m2 * m2;                 // G31
+  const precio_coniva   = precio_total * C.iva;                 // G32
+
+  // Update UI
+  document.getElementById('res-total-siniva').textContent = fmt(precio_total);
+  document.getElementById('res-total-coniva').textContent = `Con IVA (21%): $ ${fmt(precio_coniva)}`;
+  document.getElementById('res-m2').textContent = `$ ${fmt(precio_venta_m2)} / m²`;
+  document.getElementById('res-sup').textContent = `${m2.toLocaleString('es-AR')} m²`;
+  document.getElementById('res-esp').textContent = `${base} cm base / ${color} cm color`;
+  const showKm = currentUser && currentUser.role === 'admin';
+  document.getElementById('res-city').textContent = city ? (showKm ? `${city} (${km.toLocaleString('es-AR')} km)` : city) : '—';
+  document.getElementById('res-flete').textContent = costo_flete > 0 ? `$ ${fmt(costo_flete)}` : '$ 0';
+}
+
+function setResult(val) {
+  ['res-total-siniva','res-m2'].forEach(id => document.getElementById(id).textContent = val);
+  document.getElementById('res-total-coniva').textContent = `Con IVA (21%): $ ${val}`;
+}
+
+// Run on load
+calcular();
+
+// ══════════════════════════════════════════════════════════════════
+//  ADMIN — Users table
+// ══════════════════════════════════════════════════════════════════
+function renderUsersTable() {
+  USERS = loadUsers();
+  const tbody = document.getElementById('users-tbody');
+  tbody.innerHTML = '';
+
+  if (USERS.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">👥</div><p>No hay usuarios registrados</p></div></td></tr>`;
+    return;
+  }
+
+  USERS.forEach((u, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${u.username}</strong></td>
+      <td>${u.name}</td>
+      <td><span style="font-family:monospace;background:var(--sand);padding:3px 8px;border-radius:5px;font-size:13px">${u.password}</span></td>
+      <td><span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-client'}">${u.role === 'admin' ? '⚙ Admin' : '👤 Cliente'}</span></td>
+      <td>
+        <button class="btn-icon btn-edit" onclick="openModal(${i})">Editar</button>
+        ${u.role !== 'admin' ? `<button class="btn-icon btn-delete" onclick="deleteUser(${i})">Eliminar</button>` : ''}
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────
+function openModal(idx) {
+  document.getElementById('modal-edit-idx').value = idx !== undefined ? idx : '';
+  if (idx !== undefined) {
+    const u = USERS[idx];
+    document.getElementById('modal-title').textContent = 'Editar cliente';
+    document.getElementById('modal-name').value     = u.name;
+    document.getElementById('modal-username').value = u.username;
+    document.getElementById('modal-password').value = u.password;
+  } else {
+    document.getElementById('modal-title').textContent = 'Nuevo cliente';
+    document.getElementById('modal-name').value     = '';
+    document.getElementById('modal-username').value = '';
+    document.getElementById('modal-password').value = '';
+    generatePw();
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function saveUser() {
+  const name  = document.getElementById('modal-name').value.trim();
+  const uname = document.getElementById('modal-username').value.trim().toLowerCase();
+  const pass  = document.getElementById('modal-password').value.trim();
+  const idx   = document.getElementById('modal-edit-idx').value;
+
+  if (!name || !uname || !pass) { alert('Complete todos los campos.'); return; }
+
+  USERS = loadUsers();
+
+  if (idx !== '') {
+    USERS[parseInt(idx)] = { ...USERS[parseInt(idx)], name, username: uname, password: pass };
+  } else {
+    if (USERS.find(x => x.username === uname)) { alert('Ese usuario ya existe.'); return; }
+    USERS.push({ username: uname, name, password: pass, role: 'client' });
+  }
+
+  saveUsers(USERS);
+  closeModal();
+  renderUsersTable();
+}
+
+function deleteUser(idx) {
+  if (!confirm(`¿Eliminar al usuario "${USERS[idx].name}"?`)) return;
+  USERS = loadUsers();
+  USERS.splice(idx, 1);
+  saveUsers(USERS);
+  renderUsersTable();
+}
+
+function generatePw() {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let pw = '';
+  for (let i = 0; i < 8; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+  document.getElementById('modal-password').value = pw;
+}
+
+function copyCreds() {
+  const u = document.getElementById('modal-username').value;
+  const p = document.getElementById('modal-password').value;
+  const text = `Usuario: ${u}\nContraseña: ${p}\nAcceso: ${window.location.href}`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-creds-btn');
+    btn.textContent = '✓ Copiado';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copiar usuario + contraseña'; btn.classList.remove('copied'); }, 2000);
+  }).catch(() => alert(`Usuario: ${u}\nContraseña: ${p}`));
+}// ══════════════════════════════════════════════════════════════════
+//  TARIFAS — edit & persist calculation constants
+// ══════════════════════════════════════════════════════════════════
+const TARIFAS_KEY = 'epdm_tarifas_v1';
+
+const C_DEFAULTS = {
+  kg_base_per_m2_cm: 5,
+  kg_epdm_per_m2_cm: 10,
+  resina_factor:     0.2,
+  cost_caucho_base:  1000,
+  cost_epdm_usd:     2.2,
+  cost_resina_usd:   4.3,
+  cost_mo:           14000,
+  viatico_factor:    0.2,
+  costo_km:          2700,
+  dolar:             1400,
+  margen:            1.3,
+  iva:               1.21,
+};
+
+function loadTarifas() {
+  try {
+    const raw = localStorage.getItem(TARIFAS_KEY);
+    if (raw) return { ...C_DEFAULTS, ...JSON.parse(raw) };
+  } catch(e) {}
+  return { ...C_DEFAULTS };
+}
+
+function saveTarifas(vals) {
+  localStorage.setItem(TARIFAS_KEY, JSON.stringify(vals));
+  // Apply to live C object
+  Object.assign(C, vals);
+}
+
+function initTarifas() {
+  const vals = loadTarifas();
+  Object.assign(C, vals);
+
+  // Fill inputs from current C values
+  document.querySelectorAll('#panel-tarifas [data-key]').forEach(row => {
+    const key = row.dataset.key;
+    const input = row.querySelector('.tarifa-input');
+    if (input) {
+      input.value = vals[key];
+      input.addEventListener('input', () => {
+        input.classList.add('changed');
+        onTarifaChange(key, parseFloat(input.value));
+      });
+      input.addEventListener('blur', () => {
+        const v = parseFloat(input.value);
+        if (!isNaN(v) && v >= 0) {
+          const current = loadTarifas();
+          current[key] = v;
+          saveTarifas(current);
+          input.classList.remove('changed');
+          const cell = row.querySelector('.saved-cell');
+          if (cell) {
+            cell.textContent = '✓ guardado';
+            setTimeout(() => { cell.textContent = ''; }, 2000);
+          }
+          calcular(); // refresh quoter too
+        }
+      });
+    }
+  });
+
+  updatePreview();
+}
+
+function onTarifaChange(key, val) {
+  if (!isNaN(val) && val >= 0) {
+    C[key] = val;
+    updatePreview();
+    calcular();
+  }
+}
+
+function updatePreview() {
+  // Preview: 100m2, base 2cm, color 1cm, 0km
+  const m2 = 100, base = 2, color = 1, km = 0;
+  const kg_base   = m2 * C.kg_base_per_m2_cm * base;
+  const kg_epdm   = C.kg_epdm_per_m2_cm * m2 * color;
+  const kg_resina = (kg_base + kg_epdm) * C.resina_factor;
+  const c_caucho  = kg_base * C.cost_caucho_base;
+  const c_epdm    = (C.cost_epdm_usd * C.dolar) * kg_epdm;
+  const c_resina  = (C.cost_resina_usd * kg_resina) * C.dolar;
+  const c_mo      = m2 * C.cost_mo;
+  const c_viatico = c_mo * C.viatico_factor;
+  const c_total   = c_caucho + c_epdm + c_resina + c_mo + c_viatico;
+  const p_m2      = C.margen * (c_total / m2);
+  const p_total   = p_m2 * m2;
+
+  document.getElementById('prev-caucho').textContent  = `$ ${fmt(c_caucho)}`;
+  document.getElementById('prev-epdm').textContent    = `$ ${fmt(c_epdm)}`;
+  document.getElementById('prev-resina').textContent  = `$ ${fmt(c_resina)}`;
+  document.getElementById('prev-mo').textContent      = `$ ${fmt(c_mo)}`;
+  document.getElementById('prev-viatico').textContent = `$ ${fmt(c_viatico)}`;
+  document.getElementById('prev-costo').textContent   = `$ ${fmt(c_total)}`;
+  document.getElementById('prev-pm2').textContent     = `$ ${fmt(p_m2)}`;
+  document.getElementById('prev-total').textContent   = `$ ${fmt(p_total)}`;
+}
+
+function resetTarifas() {
+  if (!confirm('¿Restaurar todos los valores a los defaults originales del Excel?')) return;
+  localStorage.removeItem(TARIFAS_KEY);
+  Object.assign(C, C_DEFAULTS);
+  initTarifas();
+  calcular();
+}
+</script>
+</body>
+</html>
